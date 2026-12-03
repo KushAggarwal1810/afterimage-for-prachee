@@ -25,7 +25,7 @@
     scene.dataset.swirl=w?'on':'off';
     const allowSplit=mode==='tunnel'&&!reduce.matches&&!!prism&&$('prism').dataset.rendering==='true';
     $('split').disabled=!allowSplit;
-    $('guide').textContent=mode==='mosaic'?'Ungli ghuma ke dekh. Har chhote se tukde mein ek aur photo hai.':reduce.matches?'Browse the photos at your own pace, or try the photo mosaic.':allowSplit?tunnelGuide:'Swipe to change photos, or pick one from Photos.';
+    $('guide').textContent=mode==='mosaic'?'Ungli ghuma ke dekh. Har chhote se tukde mein ek aur photo hai.':reduce.matches?'Browse the photos at your own pace.':allowSplit?tunnelGuide:'Swipe to change photos, or pick one from Photos.';
   }
   const watch=new MutationObserver(updateEffects);
   watch.observe($('prism'),{attributes:true,attributeFilter:['data-rendering']});

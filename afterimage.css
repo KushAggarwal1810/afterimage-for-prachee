@@ -14,3 +14,5 @@ dialog{color:var(--bone);width:min(920px,94vw);max-height:86svh;background:#1c16
 .titleblock h1 i{display:block;color:#ffbbae}
 #split{border-color:#e6acb7;background:#392536}#split[aria-pressed=true]{background:#ffd4bd;color:#351925}
 @media(max-width:690px){.titleblock h1{font-size:clamp(2rem,8.4vw,3.55rem)}.titleblock h1 i{display:inline}}
+.titleblock::before{content:"";position:absolute;inset:-1.25rem -1.7rem;z-index:-1;background:radial-gradient(ellipse at 32% 52%,#1e1023a8,transparent 71%);pointer-events:none}
+@media(max-width:360px){.cinema{--pad:.7rem}.mast .pill{white-space:nowrap;padding-inline:.46rem}.wordmark{font-size:.98rem}}
