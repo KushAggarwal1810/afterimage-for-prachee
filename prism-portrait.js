@@ -1,5 +1,5 @@
-/* A photographic emulsion with two states: a flat, full-resolution print and
-   an orbiting pair of helices. Each particle carries its own source-film UV. */
+/* Portrait colours lifted into a tilted, flared whirlpool. UVs stay attached
+   to their particles, so the very same grains find their way home on release. */
 (() => {
   'use strict';
   const TAU = Math.PI * 2, clamp = (x, a=0, b=1) => Math.min(b, Math.max(a, x));
@@ -16,6 +16,18 @@
     vec2 project(vec2 p) {return vec2(2.*p.x/resolution.x, .04-2.*p.y/resolution.y);}
     float grain(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*4375.5453);}
     float strength(){return max(warp, sin(3.14159265*mixT)*.99);}
+    // z>0 is the front lip. The asymmetric axis also gives the tiny outlet a curl.
+    vec3 funnel(float u,float a,float shell){
+      float small=1.-smoothstep(600.,760.,resolution.x);
+      float rx=min(resolution.x*mix(.24,.355,small),resolution.y*.39);
+      float ht=resolution.y*mix(.49,.39,small);
+      float rr=(.025+.975*pow(max(0.,1.-u),1.85))*shell;
+      float z=cos(a), x=sin(a)*rr*rx;
+      float sway=u*u*(.25+.095*sin(time*.27+u*5.));
+      vec2 p=vec2(x+rx*sway+pointer.x*z*rr*rx*.055,
+        (u-.48)*ht+z*rr*rx*.32-x*.105+pointer.y*z*rr*rx*.04);
+      return vec3(p,z);
+    }
   `;
   const quadV = vHead + `
     attribute vec2 uv; varying mediump vec2 tex;
@@ -41,27 +53,24 @@
       vec2 uv=grainInfo.xy; tex=uv; float r=grainInfo.z, k=grainInfo.w;
       float s=strength(), threshold=.08+.46*(uv.x*.7+(1.-uv.y)*.3)+.15*r;
       float take=smoothstep(threshold-.08,threshold+.32,s);
-      float branch=step(.5,k), t=uv.y+.09*(uv.x-.5);
-      float wave=t*1.52*tau+branch*3.14159265+time*.41+seed*.035 + .55*(uv.x-.5);
-      float spread=(uv.x-.5)*.23+(r-.5)*.115;
-      float radius=(.84+.16*sin(t*3.14159265)+spread);
-      float z=cos(wave)*radius; depth=z;
-      float small=1.-smoothstep(600.,760.,resolution.x);
-      float rx=min(resolution.x*mix(.225,.335,small),resolution.y*.46);
-      float ry=resolution.y*mix(.56,.51,small);
+      float t=pow(uv.y,1.30), shell=.92+.13*r, spin=time*.52+seed*.045;
+      float wave=(2.65*t+(floor(k*3.)+.66*(uv.x-.5))/3.)*tau+spin;
+      float tracer=0.,fade=1.;
+      if(r<.14){ t=.022*uv.y; wave=uv.x*tau+spin; shell=.98+.035*k; }
+      else if(r>.86){
+        // A smaller current actually runs from the lip to the outlet.
+        t=fract(uv.y+time*.105); fade=mix(1.,smoothstep(0.,.07,t)*(1.-smoothstep(.92,1.,t)),take);
+        wave=(2.65*t+(floor(k*3.)+.28*(uv.x-.5))/3.)*tau+spin; tracer=.68;
+      }
+      vec3 flow=funnel(t,wave+(1.-take)*1.8,shell); depth=flow.z;
       vec2 film=(uv-.5)*mix(sizeA,sizeB,mixT);
-      vec2 ribbon=vec2(sin(wave)*radius*rx, (t-.5)*ry +(.5-uv.x)*24.);
-      ribbon*=1./(1.-.15*z);
-      ribbon.x+=.10*rx*sin(2.5*t+time*.125)+pointer.x*z*rx*.10;
-      ribbon.y+=pointer.y*z*ry*.075;
-      vec2 axis=mix(film,ribbon,take);
+      vec2 axis=mix(film,flow.xy,take);
       float arc=sin(take*3.14159265);
-      axis+=arc*vec2(sin(t*tau+k*4.+time*.24)*rx*.52,cos(uv.x*tau+r*4.)*ry*.18);
-      axis+=take*vec2(sin(k*24.+time*.45),cos(k*34.+time*.3))*(1.+3.*energy);
-      opacity=smoothstep(.015,.23,take)*(.67+.29*(.5+.5*z));
-      edge=arc; phase=branch;
+      axis+=arc*vec2((uv.y-.5)*sizeB.y*.25,-(uv.x-.5)*sizeB.x*.25);
+      opacity=smoothstep(.015,.23,take)*(.62+.30*flow.z)*fade;
+      edge=arc; phase=take*max(tracer,max((1.-smoothstep(0.,.055,t))*.50,smoothstep(.78,.97,t)));
       gl_Position=vec4(project(axis),0.,1.);
-      gl_PointSize=dpr*clamp((1.1+1.3*r+.85*energy+1.25*arc)*(.92+.24*z),1.,4.8);
+      gl_PointSize=dpr*clamp((1.1+1.05*r+.5*energy+.8*arc)*(.98+.23*flow.z)*(1.-.25*t*take),1.,4.1);
     }
   `;
   const cloudF = `
@@ -70,24 +79,20 @@
     void main(){
       float d=distance(gl_PointCoord,vec2(.5))*2.; if(d>1.) discard;
       vec3 rgb=mix(texture2D(fromTex,tex).rgb,texture2D(toTex,tex).rgb,mixT);
-      vec3 prism=mix(vec3(.38,.66,1.),vec3(1.,.51,.25),phase);
-      rgb=rgb*(.85+.22*depth)+prism*(.20+.22*edge);
+      rgb=rgb*(.94+.23*depth)+vec3(.18,.12,.19)+vec3(.39,.19,.05)*phase+vec3(.16,.10,.08)*edge;
       gl_FragColor=vec4(rgb,(1.-smoothstep(.42,1.,d))*opacity);
     }
   `;
   const lineV = vHead + `
     attribute vec3 lineInfo; varying mediump float alpha, branch;
     void main(){
-      float t=lineInfo.x; branch=lineInfo.y; float strand=lineInfo.z;
-      float a=t*tau*1.52+branch*3.14159265+time*.41+seed*.035+strand*.027;
-      float z=cos(a), small=1.-smoothstep(600.,760.,resolution.x);
-      float rx=min(resolution.x*mix(.225,.335,small),resolution.y*.46);
-      float ry=resolution.y*mix(.56,.51,small);
-      float r=.84+.16*sin(t*3.14159265);
-      vec2 p=vec2(sin(a)*rx*r,(t-.5)*ry)/(1.-.15*z*r);
-      p+=vec2(.1*rx*sin(t*2.5+time*.125)+pointer.x*z*rx*.10,pointer.y*z*ry*.075);
-      alpha=(.14+.09*z)*smoothstep(.56,1.,strength())*sin(t*3.14159265);
-      gl_Position=vec4(project(p),0.,1.);
+      float v=lineInfo.x,id=lineInfo.y,t=v;
+      float a=(2.65*t+id/3.)*tau+time*.52+seed*.045;
+      if(id>=3.){t=id<4.?0.:(id<5.?.028:.955);a=v*tau;}
+      vec3 flow=funnel(t,a,.995);
+      branch=id>=3.?1.:id/3.;
+      alpha=(.24+.15*flow.z)*smoothstep(.58,.98,strength())*(id<3.?.72:1.);
+      gl_Position=vec4(project(flow.xy),0.,1.);
     }
   `;
   const lineF='precision mediump float;varying float alpha,branch;void main(){gl_FragColor=vec4(mix(vec3(.62,.78,1.),vec3(1.,.55,.29),branch),alpha);}';
@@ -108,7 +113,7 @@
     const isSmall=c.clientWidth<700, cols=isSmall?87:124,rows=isSmall?116:154,points=[],curves=[];
     let random=63741; const rand=()=>((random=(Math.imul(random,1664525)+1013904223)>>>0)/4294967296);
     for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)points.push((i+.15+.7*rand())/cols,(j+.15+.7*rand())/rows,rand(),rand());
-    for(let b=0;b<2;b++)for(let k=-1;k<=1;k++)for(let j=0;j<144;j++)curves.push(j/143,b,k);
+    for(let b=0;b<6;b++)for(let j=0;j<144;j++)curves.push(j/143,b,0);
     const quad=pipeline(quadV,quadF,'uv',2,[0,0,1,0,0,1,1,1]);
     const cloud=pipeline(cloudV,cloudF,'grainInfo',4,points), lines=pipeline(lineV,lineF,'lineInfo',3,curves);
     let prev=null,next=null;
@@ -144,21 +149,38 @@
     const ctx=c.getContext('2d',{alpha:true});if(!ctx)return null;
     const probe=document.createElement('canvas'),p=probe.getContext('2d',{willReadFrequently:true});if(!p)return null;
     probe.width=46;probe.height=58;
-    let a,b;const dots=Array.from({length:46*58},(_,i)=>({x:(i%46+.5)/46,y:(Math.floor(i/46)+.5)/58,r:((Math.imul(i+3,2654435761)>>>0)%1801)/1801}));
+    let a,b;const dots=Array.from({length:46*58},(_,i)=>{const x=(i%46+.5)/46,y=(Math.floor(i/46)+.5)/58;
+      return {x,y,u:y**1.3,k:((Math.imul(i+9,1597334677)>>>0)%2011)/2011,r:((Math.imul(i+3,2654435761)>>>0)%1801)/1801};});
     function photo(img,instant){p.drawImage(img,0,0,46,58);const bytes=p.getImageData(0,0,46,58).data;let colors=[];
       for(let i=0;i<bytes.length;i+=4)colors.push('rgb('+bytes[i]+','+bytes[i+1]+','+bytes[i+2]+')');
       const pic={img,colors};a=instant||!b?pic:b;b=pic;}
     function draw(s){if(!b)return false;
       const {w,h,dpr,mixT:m,warp,energy,time,seed,pos}=s;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
       const cx=w*.5,cy=h*.48,rate=Math.max(warp,Math.sin(m*Math.PI)*.99),fw=s.a[0]*(1-m)+s.b[0]*m,fh=s.a[1]*(1-m)+s.b[1]*m;
-      const rx=Math.min(w*(w<700?.335:.225),h*.46),ry=h*(w<700?.51:.56),alpha=clamp(1-rate*1.55);
+      const rx=Math.min(w*(w<700?.355:.24),h*.39),ht=h*(w<700?.39:.49),alpha=clamp(1-rate*1.55),spin=time*.52+seed*.045;
+      let fx,fy,depth;
+      function project(u,angle,shell){
+        const rr=(.025+.975*Math.pow(1-u,1.85))*shell,xx=Math.sin(angle)*rr*rx;
+        depth=Math.cos(angle);
+        fx=xx+rx*u*u*(.25+.095*Math.sin(time*.27+u*5))+pos[0]*depth*rr*rx*.055;
+        fy=(u-.48)*ht+depth*rr*rx*.32-xx*.105+pos[1]*depth*rr*rx*.04;
+      }
       if(alpha>.001){ctx.globalAlpha=(1-m)*alpha;if(m<1)ctx.drawImage(a.img,cx-fw/2,cy-fh/2,fw,fh);ctx.globalAlpha=m*alpha;if(m>0)ctx.drawImage(b.img,cx-fw/2,cy-fh/2,fw,fh);}
-      if(rate>.005){for(let i=0;i<dots.length;i++){const {x,y,r}=dots[i],v=clamp((rate-.04-.24*x-.13*(1-y)-r*.08)/.45);
-        if(!v)continue;const q=v*v*(3-2*v),t=y+.095*(x-.5),angle=t*TAU*1.52+(i%2)*Math.PI+time*.41+seed*.035+(x-.5)*.55,z=Math.cos(angle);
-        const rad=.85+.15*Math.sin(t*Math.PI)+(x-.5)*.23+(r-.5)*.1,persp=1/(1-.15*z);
-        const tx=(Math.sin(angle)*rad*persp+.1*Math.sin(t*2.5+time*.125)+pos[0]*z*.1)*rx,ty=(t-.5)*ry*persp+pos[1]*z*ry*.075;
-        const px=cx+(x-.5)*fw*(1-q)+tx*q+Math.sin(q*Math.PI)*Math.sin(t*TAU+r*4)*rx*.48,py=cy+(y-.5)*fh*(1-q)+ty*q;
-        ctx.globalAlpha=Math.min(1,.22+q*.7+.1*z);ctx.fillStyle=(r<m?b:a).colors[i];const size=1.5+1.5*r+energy;ctx.fillRect(px,py,size,size);
+      if(rate>.56){ctx.lineWidth=1;for(let j=0;j<6;j++){
+        ctx.beginPath();for(let n=0;n<=90;n++){const v=n/90,u=j<3?v:j===3?0:j===4?.028:.955;
+          project(u,j<3?(2.65*u+j/3)*TAU+spin:v*TAU,.995);
+          if(n)ctx.lineTo(cx+fx,cy+fy);else ctx.moveTo(cx+fx,cy+fy);}
+        ctx.globalAlpha=(rate-.56)*.55;ctx.strokeStyle=j<3?'#ddb3ce':'#ffce94';ctx.stroke();
+      }}
+      if(rate>.005){for(let i=0;i<dots.length;i++){const {x,y,r,u,k}=dots[i],v=clamp((rate-.04-.24*x-.13*(1-y)-r*.08)/.45);
+        if(!v)continue;const q=v*v*(3-2*v);let t=u,ang=(2.65*t+(Math.floor(k*3)+.66*(x-.5))/3)*TAU+spin,shell=.92+.13*r,fade=1;
+        if(r<.14){t=.022*y;ang=x*TAU+spin;shell=.98+.035*k;}
+        else if(r>.86){t=(y+time*.105)%1;ang=(2.65*t+(Math.floor(k*3)+.28*(x-.5))/3)*TAU+spin;fade=1-q+q*clamp(t/.07)*clamp((1-t)/.08);}
+        project(t,ang+(1-q)*1.8,shell);const arc=Math.sin(q*Math.PI);
+        const px=cx+(x-.5)*fw*(1-q)+fx*q+arc*(y-.5)*fh*.25,py=cy+(y-.5)*fh*(1-q)+fy*q-arc*(x-.5)*fw*.25;
+        ctx.globalAlpha=clamp((.36+q*(.37+.24*depth))*fade);ctx.fillStyle=(r<m?b:a).colors[i];
+        const size=(1.35+1.1*r+.5*energy)*(1-.24*t*q);ctx.fillRect(px,py,size,size);
+        if(q>.65&&t>.91&&k>.6){ctx.globalAlpha=.48*fade;ctx.fillStyle='#ffcf91';ctx.fillRect(px,py,size*.75,size*.75);}
       }}ctx.globalAlpha=1;return true;}
     return {photo,draw,dispose(){a=b=null;}};
   }

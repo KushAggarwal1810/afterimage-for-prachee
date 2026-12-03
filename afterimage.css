@@ -10,3 +10,7 @@ dialog{color:var(--bone);width:min(920px,94vw);max-height:86svh;background:#1c16
 .artwork #prism:not([data-rendering=true]){visibility:hidden}
 .cinema[data-mode=mosaic]:not([data-print=ready]) #heroPhoto{opacity:1}
 .effect:disabled{opacity:.55;cursor:default}
+.titleblock h1{font-size:clamp(3.2rem,5.6vw,6.8rem);line-height:.98;letter-spacing:-.07em}
+.titleblock h1 i{display:block;color:#ffbbae}
+#split{border-color:#e6acb7;background:#392536}#split[aria-pressed=true]{background:#ffd4bd;color:#351925}
+@media(max-width:690px){.titleblock h1{font-size:clamp(2rem,8.4vw,3.55rem)}.titleblock h1 i{display:inline}}

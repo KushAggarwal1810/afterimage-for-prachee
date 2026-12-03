@@ -17,14 +17,15 @@
     const bar=document.createElement('i');$('timeline').append(bar);bars.push(bar);
     images[n].addEventListener('load',()=>{if(mode==='mosaic')mosaic?.refresh();});
   });
-  const tunnelGuide='Hold the portrait to scatter it. Swipe to change frame.';
+  const tunnelGuide='Photo daba ke rakh. Chhodte hi rang phir tasveer ban jaayenge.';
   function updateEffects(){
     const w=mode==='tunnel'&&!reduce.matches&&(split||held||phase);
     prism?.setWarp(w?1:0);tunnel?.setWarp(w?1:0);
-    $('split').setAttribute('aria-pressed',String(!!w));$('split').textContent=w?'✧ Gather the light':'✧ Split the light';
+    $('split').setAttribute('aria-pressed',String(!!w));$('split').textContent=w?'Tasveer wapas':'Ghuma ke dekh';
+    scene.dataset.swirl=w?'on':'off';
     const allowSplit=mode==='tunnel'&&!reduce.matches&&!!prism&&$('prism').dataset.rendering==='true';
     $('split').disabled=!allowSplit;
-    $('guide').textContent=mode==='mosaic'?'Move across the print. Each tiny tile is one of her photos.':reduce.matches?'Still projection · choose any frame or explore the mosaic.':allowSplit?tunnelGuide:'Swipe to change frame, or choose a photo from Frames.';
+    $('guide').textContent=mode==='mosaic'?'Ungli ghuma ke dekh. Har chhote se tukde mein ek aur photo hai.':reduce.matches?'Browse the photos at your own pace, or try the photo mosaic.':allowSplit?tunnelGuide:'Swipe to change photos, or pick one from Photos.';
   }
   const watch=new MutationObserver(updateEffects);
   watch.observe($('prism'),{attributes:true,attributeFilter:['data-rendering']});
@@ -32,13 +33,13 @@
   function updateActive(){const on=active();tunnel?.setActive(on);prism?.setActive(on&&mode==='tunnel');if(!on){held=false;phase=false;clearTimeout(holdTimer);drag=null;}updateEffects();schedule();clock();}
   function displayMode(m){
     if(m==='mosaic'&&!mosaic)return;mode=m;scene.dataset.mode=m;scene.dataset.print='pending';split=false;held=false;phase=false;
-    $('mode').setAttribute('aria-pressed',String(m==='mosaic'));$('mode').textContent=m==='mosaic'?'▧ Back to tunnel':'▧ Mosaic lens';$('viewStamp').textContent=m==='mosaic'?'Photographic loupe':'Volumetric film';
+    $('mode').setAttribute('aria-pressed',String(m==='mosaic'));$('mode').textContent=m==='mosaic'?'Back to photo':'Photo mosaic';
     mosaic?.activate(m==='mosaic');updateActive();
   }
   function select(n,manual=false,initial=false){
     if(manual)setFilm(false);
     current=mod(n);const i=current,seq=++version,im=images[i];held=false;split=false;phase=false;updateEffects();
-    $('photoNo').textContent='Frame '+pad(i+1)+' / '+N;$('caption').textContent=data[i][1];if(manual)$('status').textContent='Frame '+(i+1)+'. '+data[i][0];
+    $('photoNo').textContent='Photo '+pad(i+1)+' / '+N;$('caption').textContent=data[i][1];if(manual)$('status').textContent='Photo '+(i+1)+'. '+data[i][0];
     tiles.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));bars.forEach((b,j)=>b.classList.toggle('on',i===j));
     tunnel?.setIndex(i,initial||reduce.matches);
     const show=()=>{if(version!==seq||!im.naturalWidth)return;photo.src=im.src;photo.alt=data[i][0];prism?.setPhoto(im,i,initial||reduce.matches);mosaic?.setPhoto(im,i);scene.dataset.frame=String(i+1);updateEffects();};
@@ -46,10 +47,10 @@
   }
   function schedule(){clearTimeout(timer);clearTimeout(phaseTimer);
     if(!film||!active())return;
-    if(mode==='tunnel'&&!reduce.matches)phaseTimer=setTimeout(()=>{phase=true;updateEffects();},3300);
-    timer=setTimeout(()=>{select(current+1);schedule();},5000);
+    if(mode==='tunnel'&&!reduce.matches)phaseTimer=setTimeout(()=>{phase=true;updateEffects();},3600);
+    timer=setTimeout(()=>{select(current+1);schedule();},6300);
   }
-  function setFilm(on){film=on;phase=false;$('play').setAttribute('aria-pressed',String(on));$('playLabel').textContent=on?'Pause film':'Play film';$('playIcon').textContent=on?'Ⅱ':'▶';updateEffects();schedule();}
+  function setFilm(on){film=on;phase=false;$('play').setAttribute('aria-pressed',String(on));$('playLabel').textContent=on?'Pause memories':'Play memories';$('playIcon').textContent=on?'Ⅱ':'▶';updateEffects();schedule();}
   function updateSound(){const on=!music.paused&&!userMute;$('sound').dataset.playing=String(on);$('soundLabel').textContent=on?'Sound on':userMute?'Sound off':blocked?'Tap for sound':'Play sound';$('sound').setAttribute('aria-label',on?'Mute Dekha Tenu':'Play Dekha Tenu');}
   function startSound(){if(userMute||document.hidden||!music.paused)return;const t=++attempt;music.play().catch(()=>{if(t===attempt){blocked=true;updateSound();}});}
   // Read the amplitude of the locally supplied recording without rerouting its audible output.
@@ -73,14 +74,14 @@
   dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
   function point(e){const r=surface.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1;if(mode==='mosaic')mosaic?.pointer(x,y);else{tunnel?.setPointer(x,y);prism?.setPointer(x,y);}}
   surface.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;startSound();point(e);drag={id:e.pointerId,x:e.clientX,y:e.clientY,stayed:true};surface.setPointerCapture?.(e.pointerId);
-    if(mode==='tunnel'&&!reduce.matches)holdTimer=setTimeout(()=>{setFilm(false);held=true;updateEffects();},160);});
+    if(mode==='tunnel'&&!reduce.matches)holdTimer=setTimeout(()=>{setFilm(false);split=false;held=true;updateEffects();},160);});
   surface.addEventListener('pointermove',e=>{if(!e.isPrimary)return;point(e);if(drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>14){drag.stayed=false;clearTimeout(holdTimer);}});
   const release=(e,cancel)=>{if(!drag||drag.id!==e.pointerId)return;clearTimeout(holdTimer);const dx=e.clientX-drag.x,dy=e.clientY-drag.y,wasHeld=held;held=false;drag=null;updateEffects();
     if(!cancel&&!wasHeld&&mode==='tunnel'&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3)select(current+(dx<0?1:-1),true);};
   surface.addEventListener('pointerup',e=>release(e,false));surface.addEventListener('pointercancel',e=>release(e,true));surface.addEventListener('lostpointercapture',e=>release(e,true));
   document.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||dialog.open)return;
     if(['ArrowRight','ArrowLeft','Home','End'].includes(e.key)){e.preventDefault();select(e.key==='Home'?0:e.key==='End'?N-1:current+(e.key==='ArrowRight'?1:-1),true);}
-    else if(e.code==='Space'&&e.target===surface&&!e.repeat&&!reduce.matches&&mode==='tunnel'){e.preventDefault();setFilm(false);held=true;updateEffects();startSound();}});
+    else if(e.code==='Space'&&e.target===surface&&!e.repeat&&!reduce.matches&&mode==='tunnel'){e.preventDefault();setFilm(false);split=false;held=true;updateEffects();startSound();}});
   document.addEventListener('keyup',e=>{if(e.code==='Space'&&held){held=false;updateEffects();}});
   window.addEventListener('blur',()=>{clearTimeout(holdTimer);held=false;drag=null;updateEffects();});
   document.addEventListener('visibilitychange',()=>{updateActive();if(!document.hidden)startSound();});

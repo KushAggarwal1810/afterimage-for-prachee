@@ -13,7 +13,7 @@ window.pracheeAlbum = [
     ['Another print of the four-photo collage, with a note','Same chaar photos. Phir bhi rakh li.'],
     ['Prachee in patterned trousers and tan boots','Aaj toh boots ka bhi photoshoot tha.'],
     ['Prachee in a purple dress, framed in white','Purple ko ab bhaav milne wala hai.'],
-    ['Prachee in red plaid against a brick wall','Laal checks, aur ek perfect frame.'],
+    ['Prachee in red plaid against a brick wall','Laal checks tujhpe itne achhe kyun lagte hain?'],
     ['Prachee in a knotted checked shirt beside a flower sticker','Phool bhi attendance laga gaya.'],
     ['Portrait of Prachee against a patterned wall','Is waale pe nazar zara ruk gayi.'],
     ['Another crop of the hand-in-hair selfie','Haan haan, ye waali dobara.'],
@@ -23,7 +23,7 @@ window.pracheeAlbum = [
     ['Closer crop of the burgundy portrait','Thoda paas se bhi dekh lete hain.'],
     ['Prachee facing the camera in a black-and-white checked shirt','Ye look. Ab maine kya kiya?'],
     ['Prachee tilting her head in a tan jacket','Camera tedha tha ya duniya?'],
-    ['Prachee standing in yellow with a multicoloured dupatta','Ek frame mein itne saare rang.'],
+    ['Prachee standing in yellow with a multicoloured dupatta','Ek dupatte mein itne saare rang.'],
     ['Close-up of Prachee with a red-orange dupatta','Aur yahaan nazar bas tujhpe.'],
     ['Prachee in black in an ornate gold mirror','Aaj mirror ki bhi kismat acchi thi.'],
     ['Prachee smiling in a green top and pale-yellow cardigan','Ye waali smile ghar le jaa sakta hoon?']
